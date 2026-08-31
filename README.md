@@ -127,4 +127,12 @@ after the first never recompute a CLIP forward pass.
 
 ## Team member contributions
 
-_Fill in before submission._
+<!-- Replace MEMBER 1-5 with real names before submission. -->
+
+| Member | Contribution |
+|---|---|
+| MEMBER 1 | Data pipeline: SID_Set acquisition, dataset audit (shortcut measurements in `docs/SPEC.md` §1), reproducible hash-based splits (`src/data.py`, `fetch_data.py`) |
+| MEMBER 2 | Transforms & augmentation: the frozen 16-cell robustness grid and the train-time augmentation pipeline (`src/transforms.py`), shortcut-neutralisation verification |
+| MEMBER 3 | Model & training: frozen CLIP feature extraction with caching, LinearSVC heads, Kaggle GPU runs (`src/features.py`, `src/train.py`) |
+| MEMBER 4 | Evaluation & error analysis: robustness grid scoring, threshold calibration, ablation, FP/FN contact sheets (`src/evaluate.py`, `src/error_analysis.py`, `docs/RESULTS.md`) |
+| MEMBER 5 | Deliverables & demo: `predict.py` (the scored script) with edge-case handling, Gradio demo app, demo video, Devpost writeup (`src/app.py`, `docs/DEVPOST.md`) |
