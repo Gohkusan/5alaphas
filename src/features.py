@@ -29,11 +29,20 @@ class FeatureExtractor:
         self.model.eval()
         for p in self.model.parameters():
             p.requires_grad_(False)
-        # Belt-and-suspenders: some transformers versions only emit
-        # hidden_states when the config says to, and ignore a forward-time
-        # output_hidden_states=True kwarg for this model. Setting it on the
-        # config makes the behaviour version-independent.
-        self.model.config.output_hidden_states = True
+        # We need the penultimate hidden state (hidden_states[-2], the
+        # Ojha/Cozzolino feature), but whether `output_hidden_states=True` is
+        # honoured varies across transformers versions -- on some (e.g. the one
+        # Kaggle ships) it is silently ignored and hidden_states comes back
+        # None. The penultimate hidden state is by definition the INPUT to the
+        # final encoder layer, so a forward pre-hook on that layer captures the
+        # exact same tensor on every version (verified bit-identical against
+        # hidden_states[-2] where both paths work).
+        self._captured: dict = {}
+
+        def _capture(module, args, kwargs):
+            self._captured["h"] = args[0] if args else kwargs["hidden_states"]
+
+        self.model.encoder.layers[-1].register_forward_pre_hook(_capture, with_kwargs=True)
         self.processor = CLIPProcessor.from_pretrained(MODEL_ID)
 
         n_params = sum(p.numel() for p in self.model.parameters())
@@ -50,29 +59,22 @@ class FeatureExtractor:
     def embed_batch(self, images: List[Image.Image]) -> np.ndarray:
         """images -> (N, 1024) float32 array of penultimate-layer CLIP features."""
         inputs = self.processor(images=images, return_tensors="pt").to(self.device)
+        self._captured.pop("h", None)
         if self._amp_dtype is not None:
             with torch.autocast(device_type="cuda", dtype=self._amp_dtype):
-                out = self.model(
-                    pixel_values=inputs["pixel_values"],
-                    output_hidden_states=True,
-                    return_dict=True,
-                )
+                self.model(pixel_values=inputs["pixel_values"])
         else:
-            out = self.model(
-                pixel_values=inputs["pixel_values"],
-                output_hidden_states=True,
-                return_dict=True,
-            )
-        if out.hidden_states is None:
+            self.model(pixel_values=inputs["pixel_values"])
+        hidden = self._captured.pop("h", None)
+        if hidden is None:
             raise RuntimeError(
-                "CLIP vision model returned no hidden_states even with "
-                "output_hidden_states=True and config.output_hidden_states=True. "
-                "Check the installed `transformers` version -- this backbone "
-                "requires exposing intermediate layers, not just the pooled output."
+                "forward pre-hook on the final encoder layer captured nothing -- "
+                "the encoder layout differs from CLIPVisionTransformer's "
+                "encoder.layers; inspect the installed transformers version."
             )
         # penultimate hidden state, CLS token, pre-projection -- matches the
         # Ojha/Cozzolino protocol (spec SS3.2)
-        penultimate = out.hidden_states[-2][:, 0, :]
+        penultimate = hidden[:, 0, :]
         return penultimate.float().cpu().numpy()
 
 
