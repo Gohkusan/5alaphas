@@ -29,6 +29,11 @@ class FeatureExtractor:
         self.model.eval()
         for p in self.model.parameters():
             p.requires_grad_(False)
+        # Belt-and-suspenders: some transformers versions only emit
+        # hidden_states when the config says to, and ignore a forward-time
+        # output_hidden_states=True kwarg for this model. Setting it on the
+        # config makes the behaviour version-independent.
+        self.model.config.output_hidden_states = True
         self.processor = CLIPProcessor.from_pretrained(MODEL_ID)
 
         n_params = sum(p.numel() for p in self.model.parameters())
@@ -43,13 +48,28 @@ class FeatureExtractor:
 
     @torch.no_grad()
     def embed_batch(self, images: List[Image.Image]) -> np.ndarray:
-        """images -> (N, 768) float32 array of penultimate-layer CLIP features."""
+        """images -> (N, 1024) float32 array of penultimate-layer CLIP features."""
         inputs = self.processor(images=images, return_tensors="pt").to(self.device)
         if self._amp_dtype is not None:
             with torch.autocast(device_type="cuda", dtype=self._amp_dtype):
-                out = self.model(pixel_values=inputs["pixel_values"], output_hidden_states=True)
+                out = self.model(
+                    pixel_values=inputs["pixel_values"],
+                    output_hidden_states=True,
+                    return_dict=True,
+                )
         else:
-            out = self.model(pixel_values=inputs["pixel_values"], output_hidden_states=True)
+            out = self.model(
+                pixel_values=inputs["pixel_values"],
+                output_hidden_states=True,
+                return_dict=True,
+            )
+        if out.hidden_states is None:
+            raise RuntimeError(
+                "CLIP vision model returned no hidden_states even with "
+                "output_hidden_states=True and config.output_hidden_states=True. "
+                "Check the installed `transformers` version -- this backbone "
+                "requires exposing intermediate layers, not just the pooled output."
+            )
         # penultimate hidden state, CLS token, pre-projection -- matches the
         # Ojha/Cozzolino protocol (spec SS3.2)
         penultimate = out.hidden_states[-2][:, 0, :]
