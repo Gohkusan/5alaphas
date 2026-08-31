@@ -9,8 +9,12 @@ __pycache__/
 *.ckpt
 .ipynb_checkpoints/
 .DS_Store
-artifacts/
+# artifacts/ is ignored EXCEPT the fitted heads: they are ~9KB each and
+# committing them is what lets judges run predict.py without retraining.
+# (a directory ignore can't be negated for children, hence the /* form)
+artifacts/*
+!artifacts/head_aug.joblib
+!artifacts/head_noaug.joblib
 docs/error_analysis/
-*.joblib
 *.npz
 preds.json
