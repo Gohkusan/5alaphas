@@ -15,6 +15,5 @@ __pycache__/
 artifacts/*
 !artifacts/head_aug.joblib
 !artifacts/head_noaug.joblib
-docs/error_analysis/
 *.npz
 preds.json
