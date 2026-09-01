@@ -56,7 +56,7 @@ def main():
 
     with gr.Blocks(title="AIGC Image Detector") as demo:
         gr.Markdown(
-            "# Robust AI-Generated Image Detection\n"
+            "# VerifAI - Robust AI-Generated Image Detection\n"
             "Upload an image and optionally apply one of the judged robustness "
             "transforms to see whether the prediction holds up."
         )
