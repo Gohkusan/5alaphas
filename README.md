@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="media/checkmark.jpeg" alt="VerifAI Logo" width="200"/>
+  <img src="media/checkmark.png" alt="VerifAI Logo" width="200"/>
 </div>
 
 # VerifAI ✓ - Robust AI-Generated Image Detection
