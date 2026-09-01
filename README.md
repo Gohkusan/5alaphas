@@ -3,7 +3,7 @@
 Binary classifier distinguishing real photographs from AI-generated images,
 built for robustness under JPEG re-compression, blur, resize, noise, colour
 jitter, and cropping. Full design rationale, measured shortcut evidence, and
-targets are in `[docs/SPEC.md](docs/SPEC.md)` — this file is setup +
+targets are in [`docs/SPEC.md`](docs/SPEC.md) — this file is setup +
 reproduction only.
 
 ## How it works
