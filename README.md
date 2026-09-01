@@ -1,4 +1,4 @@
-# VerifAI - Robust AI-Generated Image Detection
+# VerifAI ✓ - Robust AI-Generated Image Detection
 
 Binary classifier distinguishing real photographs from AI-generated images,
 built for robustness under JPEG re-compression, blur, resize, noise, colour
