@@ -1,3 +1,7 @@
+<div align="center">
+  <img src="media/checkmark.jpeg" alt="VerifAI Logo" width="200"/>
+</div>
+
 # VerifAI ✓ - Robust AI-Generated Image Detection
 
 Binary classifier distinguishing real photographs from AI-generated images,
